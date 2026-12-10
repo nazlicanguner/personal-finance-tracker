@@ -7,12 +7,12 @@ class Transaction:
         self.date = date
         self.description = description
 
-
-
-transaction = Transaction("Expense", 24.50, "EUR", "Groceries", "2026-12-09", "Weekly groceries")
-print(transaction.transaction_type)
-print(transaction.amount)
-print(transaction.currency)
-print(transaction.category)
-print(transaction.date)
-print(transaction.description)
+    def to_dict(self):
+        return {
+            "transaction_type": self.transaction_type,
+            "amount": self.amount,
+            "currency": self.currency,
+            "category": self.category,
+            "date": self.date,
+            "description": self.description,
+        }
