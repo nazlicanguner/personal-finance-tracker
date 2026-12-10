@@ -1,0 +1,4 @@
+.idea/
+.venv/
+demo_transaction.json
+transactions.json
