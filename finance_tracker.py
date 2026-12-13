@@ -16,3 +16,13 @@ class FinanceTracker:
                 expenses += transaction["amount"]
 
         return income, expenses, income - expenses
+
+    def expenses_by_month(self):
+        totals = {}
+
+        for transaction in self.transactions:
+            if transaction["transaction_type"] == "Expense":
+                month = transaction["date"][:7]
+                totals[month] = totals.get(month, 0) + transaction["amount"]
+
+        return dict(sorted(totals.items()))

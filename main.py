@@ -6,7 +6,8 @@ from tkinter import messagebox, ttk
 from finance_tracker import FinanceTracker
 from storage import load_transactions, save_transactions
 from transaction import Transaction
-
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 
 CATEGORIES = {
     "Expense": ["Groceries", "Shopping", "Transport", "Bills", "Other"],
@@ -84,6 +85,30 @@ def save_transaction():
     status_label.config(text=f"Saved. Total records: {len(transactions)}")
     show_transactions(transactions)
 
+def show_expense_chart():
+    try:
+        totals = FinanceTracker(load_transactions()).expenses_by_month()
+    except (OSError, JSONDecodeError) as error:
+        messagebox.showerror("Could not load transactions", str(error))
+        return
+
+    if not totals:
+        messagebox.showinfo("Monthly expenses", "No expenses to display yet.")
+        return
+
+    chart_window = tk.Toplevel(root)
+    chart_window.title("Monthly expenses")
+
+    figure = Figure(figsize=(6, 4))
+    axes = figure.add_subplot(111)
+    axes.bar(list(totals), list(totals.values()))
+    axes.set_xlabel("Month")
+    axes.set_ylabel("Expenses (EUR)")
+    figure.tight_layout()
+
+    canvas = FigureCanvasTkAgg(figure, master=chart_window)
+    canvas.draw()
+    canvas.get_tk_widget().pack(fill="both", expand=True)
 
 root = tk.Tk()
 root.title("Personal Finance Tracker")
@@ -135,5 +160,9 @@ def refresh_dashboard(event=None):
 
 month_box.bind("<<ComboboxSelected>>", refresh_dashboard)
 refresh_dashboard()
+
+ttk.Button(
+    root, text="Show expense chart", command=show_expense_chart
+).pack(pady=(0, 12))
 
 root.mainloop()
