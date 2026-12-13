@@ -3,9 +3,20 @@ from datetime import date
 from json import JSONDecodeError
 from math import isfinite
 from tkinter import messagebox, ttk
-
+from finance_tracker import FinanceTracker
 from storage import load_transactions, save_transactions
 from transaction import Transaction
+
+
+CATEGORIES = {
+    "Expense": ["Groceries", "Shopping", "Transport", "Bills", "Other"],
+    "Income": ["Salary", "Freelance", "Other"],
+}
+
+
+def update_categories(event=None):
+    category_box.config(values=CATEGORIES[type_box.get()])
+    category_box.current(0)
 
 
 def show_transactions(transactions):
@@ -14,12 +25,29 @@ def show_transactions(transactions):
     for transaction in transactions:
         transaction_list.insert(
             tk.END,
-            f"{transaction['date']} | {transaction['category']} | "
+            f"{transaction['date']} | {transaction['transaction_type']} | "
+            f"{transaction['category']} | "
             f"{transaction['amount']:.2f} {transaction['currency']}",
         )
 
+    current_month = date.today().isoformat()[:7]
+    months = {transaction["date"][:7] for transaction in transactions}
+    months.add(current_month)
 
-def save_expense():
+    selected_month = month_box.get() or current_month
+    month_box.config(values=sorted(months, reverse=True))
+    month_box.set(selected_month)
+
+    tracker = FinanceTracker(transactions)
+    income, expenses, balance = tracker.monthly_summary(selected_month)
+
+    summary_label.config(
+        text=f"{current_month} | Income: {income:.2f} EUR | "
+             f"Expenses: {expenses:.2f} EUR | Balance: {balance:.2f} EUR"
+    )
+
+
+def save_transaction():
     try:
         amount = float(amount_entry.get().strip().replace(",", "."))
     except ValueError:
@@ -31,7 +59,11 @@ def save_expense():
         return
 
     transaction = Transaction(
-        "Expense", amount, "EUR", category_box.get(), date.today().isoformat()
+        type_box.get(),
+        amount,
+        "EUR",
+        category_box.get(),
+        date.today().isoformat(),
     )
 
     try:
@@ -50,29 +82,47 @@ def save_expense():
 root = tk.Tk()
 root.title("Personal Finance Tracker")
 
-ttk.Label(root, text="Amount (EUR)").pack(pady=(12, 4))
+ttk.Label(root, text="Type").pack(pady=(12, 4))
+type_box = ttk.Combobox(
+    root, values=["Expense", "Income"], state="readonly"
+)
+type_box.current(0)
+type_box.pack()
+
+ttk.Label(root, text="Amount (EUR)").pack(pady=(8, 4))
 amount_entry = ttk.Entry(root)
 amount_entry.pack()
 
 ttk.Label(root, text="Category").pack(pady=(8, 4))
-category_box = ttk.Combobox(
-    root,
-    values=["Groceries", "Shopping", "Transport", "Bills", "Other"],
-    state="readonly",
-)
-category_box.current(0)
+category_box = ttk.Combobox(root, state="readonly")
 category_box.pack()
 
-ttk.Button(root, text="Save expense", command=save_expense).pack(pady=12)
+type_box.bind("<<ComboboxSelected>>", update_categories)
+update_categories()
+
+ttk.Button(root, text="Save transaction", command=save_transaction).pack(pady=12)
 status_label = ttk.Label(root, text="")
 status_label.pack(pady=(0, 12))
 
-transaction_list = tk.Listbox(root, width=48)
+transaction_list = tk.Listbox(root, width=58)
 transaction_list.pack(padx=12, pady=(0, 12))
 
-try:
-    show_transactions(load_transactions())
-except (OSError, JSONDecodeError) as error:
-    messagebox.showerror("Could not load transactions", str(error))
+ttk.Label(root, text="Dashboard month").pack()
+month_box = ttk.Combobox(root, state="readonly", width=10)
+month_box.pack(pady=(0, 6))
+
+summary_label = ttk.Label(root, text="")
+summary_label.pack(padx=12, pady=(0, 12))
+
+
+def refresh_dashboard(event=None):
+    try:
+        show_transactions(load_transactions())
+    except (OSError, JSONDecodeError) as error:
+        messagebox.showerror("Could not load transactions", str(error))
+
+
+month_box.bind("<<ComboboxSelected>>", refresh_dashboard)
+refresh_dashboard()
 
 root.mainloop()
