@@ -42,7 +42,7 @@ def show_transactions(transactions):
     income, expenses, balance = tracker.monthly_summary(selected_month)
 
     summary_label.config(
-        text=f"{current_month} | Income: {income:.2f} EUR | "
+        text=f"{selected_month} | Income: {income:.2f} EUR | "
              f"Expenses: {expenses:.2f} EUR | Balance: {balance:.2f} EUR"
     )
 
@@ -58,12 +58,18 @@ def save_transaction():
         messagebox.showerror("Invalid amount", "Enter a positive amount.")
         return
 
+    try:
+        transaction_date = date.fromisoformat(date_entry.get().strip())
+    except ValueError:
+        messagebox.showerror("Invalid date", "Enter a date like 2026-11-25.")
+        return
+
     transaction = Transaction(
         type_box.get(),
         amount,
         "EUR",
         category_box.get(),
-        date.today().isoformat(),
+        transaction_date.isoformat(),
     )
 
     try:
@@ -99,6 +105,11 @@ category_box.pack()
 
 type_box.bind("<<ComboboxSelected>>", update_categories)
 update_categories()
+
+ttk.Label(root, text="Date (YYYY-MM-DD)").pack(pady=(8, 4))
+date_entry = ttk.Entry(root)
+date_entry.insert(0, date.today().isoformat())
+date_entry.pack()
 
 ttk.Button(root, text="Save transaction", command=save_transaction).pack(pady=12)
 status_label = ttk.Label(root, text="")
