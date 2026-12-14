@@ -44,8 +44,9 @@ def show_transactions(transactions):
     income, expenses, balance = tracker.monthly_summary(selected_month)
 
     summary_label.config(
-        text=f"{selected_month} | Income: {income:.2f} EUR | "
-             f"Expenses: {expenses:.2f} EUR | Balance: {balance:.2f} EUR"
+        text=f"{selected_month} | Income: {income:,.2f} EUR | "
+             f"Expenses: {expenses:,.2f} EUR\n"
+             f"Balance: {balance:,.2f} EUR"
     )
 
     category_totals = tracker.expenses_by_category(selected_month)
@@ -136,6 +137,9 @@ def show_expense_chart():
     axes.grid(axis="y", alpha=0.2)
     axes.set_xlabel("Month")
     axes.set_ylabel("Expenses (EUR)")
+    axes.set_title("Monthly expenses", loc="left", fontweight="bold", pad=12)
+    axes.spines["top"].set_visible(False)
+    axes.spines["right"].set_visible(False)
     figure.tight_layout()
 
     canvas = FigureCanvasTkAgg(figure, master=chart_window)
@@ -144,51 +148,76 @@ def show_expense_chart():
 
 root = tk.Tk()
 root.title("Personal Finance Tracker")
+root.geometry("880x600")
+root.minsize(760, 500)
 
-ttk.Label(root, text="Type").pack(pady=(12, 4))
-type_box = ttk.Combobox(
-    root, values=["Expense", "Income"], state="readonly"
-)
+layout = ttk.Frame(root, padding=16)
+layout.pack(fill="both", expand=True)
+layout.columnconfigure(1, weight=1)
+layout.rowconfigure(0, weight=1)
+
+form = ttk.LabelFrame(layout, text="New transaction", padding=14)
+form.grid(row=0, column=0, sticky="new", padx=(0, 16))
+
+dashboard = ttk.LabelFrame(layout, text="Transactions and dashboard", padding=14)
+dashboard.grid(row=0, column=1, sticky="nsew")
+
+ttk.Label(form, text="Type").pack(anchor="w")
+type_box = ttk.Combobox(form, values=["Expense", "Income"], state="readonly")
 type_box.current(0)
-type_box.pack()
+type_box.pack(fill="x", pady=(4, 12))
 
-ttk.Label(root, text="Amount").pack(pady=(8, 4))
-amount_entry = ttk.Entry(root)
-amount_entry.pack()
+ttk.Label(form, text="Amount").pack(anchor="w")
+amount_entry = ttk.Entry(form)
+amount_entry.pack(fill="x", pady=(4, 12))
 
-ttk.Label(root, text="Currency").pack(pady=(8, 4))
-currency_box = ttk.Combobox(root, values=["EUR", "USD"], state="readonly")
+ttk.Label(form, text="Currency").pack(anchor="w")
+currency_box = ttk.Combobox(form, values=["EUR", "USD"], state="readonly")
 currency_box.current(0)
-currency_box.pack()
+currency_box.pack(fill="x", pady=(4, 12))
 
-ttk.Label(root, text="Category").pack(pady=(8, 4))
-category_box = ttk.Combobox(root, state="readonly")
-category_box.pack()
-
+ttk.Label(form, text="Category").pack(anchor="w")
+category_box = ttk.Combobox(form, state="readonly")
+category_box.pack(fill="x", pady=(4, 12))
 type_box.bind("<<ComboboxSelected>>", update_categories)
 update_categories()
 
-ttk.Label(root, text="Date (YYYY-MM-DD)").pack(pady=(8, 4))
-date_entry = ttk.Entry(root)
+ttk.Label(form, text="Date (YYYY-MM-DD)").pack(anchor="w")
+date_entry = ttk.Entry(form)
 date_entry.insert(0, date.today().isoformat())
-date_entry.pack()
+date_entry.pack(fill="x", pady=(4, 12))
 
-ttk.Button(root, text="Save transaction", command=save_transaction).pack(pady=12)
-status_label = ttk.Label(root, text="")
-status_label.pack(pady=(0, 12))
+ttk.Button(form, text="Save transaction", command=save_transaction).pack(fill="x")
+status_label = ttk.Label(form, text="", wraplength=175)
+status_label.pack(anchor="w", pady=(8, 0))
 
-transaction_list = tk.Listbox(root, width=58)
-transaction_list.pack(padx=12, pady=(0, 12))
+list_frame = ttk.Frame(dashboard)
+list_frame.pack(fill="both", expand=True, pady=(0, 14))
 
-ttk.Label(root, text="Dashboard month").pack()
-month_box = ttk.Combobox(root, state="readonly", width=10)
-month_box.pack(pady=(0, 6))
+transaction_list = tk.Listbox(list_frame, width=48, height=8)
+scrollbar = ttk.Scrollbar(list_frame, orient="vertical", command=transaction_list.yview)
+transaction_list.config(yscrollcommand=scrollbar.set)
+scrollbar.pack(side="right", fill="y")
+transaction_list.pack(side="left", fill="both", expand=True)
 
-summary_label = ttk.Label(root, text="")
-summary_label.pack(padx=12, pady=(0, 12))
+ttk.Label(dashboard, text="Dashboard month").pack(anchor="w")
+month_box = ttk.Combobox(dashboard, state="readonly", width=10)
+month_box.pack(anchor="w", pady=(4, 8))
 
-category_summary_label = ttk.Label(root, text="", justify="left")
-category_summary_label.pack(padx=12, pady=(0, 12))
+style = ttk.Style(root)
+style.configure("DashboardSummary.TLabel", font=("Segoe UI", 10, "bold"))
+
+summary_label = ttk.Label(
+    dashboard, text="", wraplength=465, style="DashboardSummary.TLabel"
+)
+summary_label.pack(anchor="w", pady=(0, 10))
+
+category_summary_label = ttk.Label(dashboard, text="", justify="left")
+category_summary_label.pack(anchor="w", pady=(0, 12))
+
+ttk.Button(
+    dashboard, text="Show expense chart", command=show_expense_chart
+).pack(anchor="w")
 
 
 def refresh_dashboard(event=None):
@@ -200,9 +229,4 @@ def refresh_dashboard(event=None):
 
 month_box.bind("<<ComboboxSelected>>", refresh_dashboard)
 refresh_dashboard()
-
-ttk.Button(
-    root, text="Show expense chart", command=show_expense_chart
-).pack(pady=(0, 12))
-
 root.mainloop()
