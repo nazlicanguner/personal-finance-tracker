@@ -12,7 +12,7 @@ from currency_converter import CurrencyConverter
 
 CATEGORIES = {
     "Expense": ["Groceries", "Shopping", "Transport", "Bills", "Other"],
-    "Income": ["Salary", "Freelance", "Other"],
+    "Income": ["Salary", "Additional income"],
 }
 
 
@@ -54,7 +54,16 @@ def show_transactions(transactions):
         for category, amount in sorted(category_totals.items())
     ]
     category_text = "\n".join(category_lines) or "No expenses this month."
-    category_summary_label.config(text=category_text)
+    income_totals = tracker.totals_by_category(selected_month, "Income")
+    income_lines = [
+        f"{category}: {amount:.2f} EUR"
+        for category, amount in sorted(income_totals.items())
+    ]
+    income_text = "\n".join(income_lines) or "No income this month."
+
+    category_summary_label.config(
+        text=f"Income breakdown\n{income_text}\n\nExpense breakdown\n{category_text}"
+    )
 
 
 def save_transaction():
@@ -119,7 +128,12 @@ def show_expense_chart():
 
     figure = Figure(figsize=(6, 4))
     axes = figure.add_subplot(111)
-    axes.bar(list(totals), list(totals.values()))
+    bars = axes.bar(list(totals), list(totals.values()), color="#2563EB", width=0.6)
+    labels = [f"{amount:.2f} EUR" for amount in totals.values()]
+    axes.bar_label(bars, labels=labels, padding=4)
+    axes.margins(y=0.18)
+    axes.set_axisbelow(True)
+    axes.grid(axis="y", alpha=0.2)
     axes.set_xlabel("Month")
     axes.set_ylabel("Expenses (EUR)")
     figure.tight_layout()
