@@ -27,3 +27,19 @@ class FinanceTracker:
                 totals[month] = totals.get(month, 0) + amount_eur
 
         return dict(sorted(totals.items()))
+
+    def expenses_by_category(self, year_month):
+        totals = {}
+
+        for transaction in self.transactions:
+            if transaction["transaction_type"] != "Expense":
+                continue
+
+            if transaction["date"][:7] != year_month:
+                continue
+
+            category = transaction["category"]
+            amount_eur = transaction.get("amount_eur", transaction["amount"])
+            totals[category] = totals.get(category, 0) + amount_eur
+
+        return totals

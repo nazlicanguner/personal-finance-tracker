@@ -48,6 +48,14 @@ def show_transactions(transactions):
              f"Expenses: {expenses:.2f} EUR | Balance: {balance:.2f} EUR"
     )
 
+    category_totals = tracker.expenses_by_category(selected_month)
+    category_lines = [
+        f"{category}: {amount:.2f} EUR"
+        for category, amount in sorted(category_totals.items())
+    ]
+    category_text = "\n".join(category_lines) or "No expenses this month."
+    category_summary_label.config(text=category_text)
+
 
 def save_transaction():
     try:
@@ -164,6 +172,9 @@ month_box.pack(pady=(0, 6))
 
 summary_label = ttk.Label(root, text="")
 summary_label.pack(padx=12, pady=(0, 12))
+
+category_summary_label = ttk.Label(root, text="", justify="left")
+category_summary_label.pack(padx=12, pady=(0, 12))
 
 
 def refresh_dashboard(event=None):
