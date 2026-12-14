@@ -23,6 +23,7 @@ class FinanceTracker:
         for transaction in self.transactions:
             if transaction["transaction_type"] == "Expense":
                 month = transaction["date"][:7]
-                totals[month] = totals.get(month, 0) + transaction["amount"]
+                amount_eur = transaction.get("amount_eur", transaction["amount"])
+                totals[month] = totals.get(month, 0) + amount_eur
 
         return dict(sorted(totals.items()))
