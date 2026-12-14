@@ -11,9 +11,9 @@ class FinanceTracker:
                 continue
 
             if transaction["transaction_type"] == "Income":
-                income += transaction["amount"]
+                income += transaction.get("amount_eur", transaction["amount"])
             elif transaction["transaction_type"] == "Expense":
-                expenses += transaction["amount"]
+                expenses += transaction.get("amount_eur", transaction["amount"])
 
         return income, expenses, income - expenses
 

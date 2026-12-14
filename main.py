@@ -8,6 +8,7 @@ from storage import load_transactions, save_transactions
 from transaction import Transaction
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from currency_converter import CurrencyConverter
 
 CATEGORIES = {
     "Expense": ["Groceries", "Shopping", "Transport", "Bills", "Other"],
@@ -65,12 +66,21 @@ def save_transaction():
         messagebox.showerror("Invalid date", "Enter a date like 2026-11-25.")
         return
 
+    currency = currency_box.get()
+
+    try:
+        exchange_rate = CurrencyConverter().get_rate_to_eur(currency)
+    except RuntimeError as error:
+        messagebox.showerror("Currency conversion failed", str(error))
+        return
+
     transaction = Transaction(
         type_box.get(),
         amount,
-        "EUR",
+        currency,
         category_box.get(),
         transaction_date.isoformat(),
+        exchange_rate_to_eur=exchange_rate,
     )
 
     try:
@@ -120,9 +130,14 @@ type_box = ttk.Combobox(
 type_box.current(0)
 type_box.pack()
 
-ttk.Label(root, text="Amount (EUR)").pack(pady=(8, 4))
+ttk.Label(root, text="Amount").pack(pady=(8, 4))
 amount_entry = ttk.Entry(root)
 amount_entry.pack()
+
+ttk.Label(root, text="Currency").pack(pady=(8, 4))
+currency_box = ttk.Combobox(root, values=["EUR", "USD"], state="readonly")
+currency_box.current(0)
+currency_box.pack()
 
 ttk.Label(root, text="Category").pack(pady=(8, 4))
 category_box = ttk.Combobox(root, state="readonly")
